@@ -41,6 +41,90 @@
     .summary-row>span{margin-bottom:4px!important}
     .summary-row>strong{font-size:11.5px!important;line-height:1.42!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
     .summary-foot{padding:12px 20px!important}
+
+    body.inquiry-modal-open{overflow:hidden!important}
+    .inquiry-success.inquiry-success-modal{
+      position:fixed!important;
+      inset:0!important;
+      z-index:9999!important;
+      display:flex!important;
+      align-items:center!important;
+      justify-content:center!important;
+      padding:24px!important;
+      border:0!important;
+      background:rgba(34,22,17,.48)!important;
+      text-align:left!important;
+      opacity:0;
+      visibility:hidden;
+      transition:opacity .2s ease,visibility .2s ease;
+    }
+    .inquiry-success.inquiry-success-modal[hidden]{display:none!important}
+    .inquiry-success.inquiry-success-modal.is-open{opacity:1;visibility:visible}
+    .inquiry-success-panel{
+      position:relative;
+      width:min(100%,560px);
+      max-height:calc(100vh - 48px);
+      overflow:auto;
+      padding:42px 42px 38px;
+      background:#fff;
+      border:1px solid #d8c8bc;
+      box-shadow:0 24px 70px rgba(47,27,19,.2);
+    }
+    .inquiry-success-panel .success-mark{
+      width:48px!important;
+      height:48px!important;
+      margin:0 0 26px!important;
+      display:grid!important;
+      place-items:center!important;
+      border:1px solid #d8c8bc!important;
+      background:#f2ece6!important;
+      font-size:18px!important;
+    }
+    .inquiry-success-panel h1{
+      max-width:none!important;
+      margin:0 0 16px!important;
+      color:#2f1b13!important;
+      font-size:30px!important;
+      font-weight:760!important;
+      line-height:1.18!important;
+      letter-spacing:-.035em!important;
+    }
+    .inquiry-success-panel p{
+      max-width:none!important;
+      margin:0 0 24px!important;
+      color:#75665f!important;
+      font-size:13px!important;
+      line-height:1.75!important;
+    }
+    .inquiry-success-panel .reference{
+      display:inline-flex!important;
+      align-items:center!important;
+      gap:8px!important;
+      margin:0 0 30px!important;
+      padding:10px 13px!important;
+      border:1px solid #d8c8bc!important;
+      color:#49362e!important;
+      font-size:11px!important;
+    }
+    .inquiry-success-panel .reference strong{color:#2f1b13!important}
+    .inquiry-success-close{
+      width:100%;
+      min-height:48px;
+      border:1px solid #2f1b13;
+      background:#2f1b13;
+      color:#fff;
+      font:inherit;
+      font-size:13px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .inquiry-success-close:hover{background:#44291e}
+    .inquiry-success-close:focus-visible{outline:2px solid #8f6a53;outline-offset:3px}
+    @media(max-width:600px){
+      .inquiry-success.inquiry-success-modal{padding:16px!important}
+      .inquiry-success-panel{padding:32px 24px 26px}
+      .inquiry-success-panel h1{font-size:25px!important}
+    }
   `;
   document.head.appendChild(style);
 
@@ -49,6 +133,7 @@
   const progressLabel = document.querySelector('[data-current-step-label]');
   const progressCount = document.querySelector('[data-current-step-count]');
   const success = document.querySelector('[data-inquiry-success]');
+  let successClose = null;
   let current = 0;
 
   const value = (name) => form.elements[name]?.value?.trim?.() || '';
@@ -139,6 +224,63 @@
     }
   };
 
+  const closeSuccess = () => {
+    if (!success || success.hidden) return;
+    success.classList.remove('is-open');
+    document.body.classList.remove('inquiry-modal-open');
+    window.setTimeout(() => {
+      success.hidden = true;
+      form.reset();
+      show(0, false);
+    }, 180);
+  };
+
+  const openSuccess = (referenceId) => {
+    if (!success) return;
+    const id = success.querySelector('[data-inquiry-id]');
+    if (id) id.textContent = referenceId || '—';
+    success.hidden = false;
+    document.body.classList.add('inquiry-modal-open');
+    requestAnimationFrame(() => success.classList.add('is-open'));
+    window.setTimeout(() => successClose?.focus(), 30);
+  };
+
+  if (success) {
+    success.classList.add('inquiry-success-modal');
+    success.setAttribute('role', 'dialog');
+    success.setAttribute('aria-modal', 'true');
+    success.setAttribute('aria-labelledby', 'inquirySuccessTitle');
+
+    const title = success.querySelector('h1');
+    const message = success.querySelector('p');
+    if (title) {
+      title.id = 'inquirySuccessTitle';
+      title.textContent = 'Thank you. Your inquiry has been submitted.';
+    }
+    if (message) {
+      message.textContent = 'Our team will review your project information and contact you after the initial review.';
+    }
+
+    const panel = document.createElement('div');
+    panel.className = 'inquiry-success-panel';
+    while (success.firstChild) panel.appendChild(success.firstChild);
+
+    successClose = document.createElement('button');
+    successClose.className = 'inquiry-success-close';
+    successClose.type = 'button';
+    successClose.textContent = 'Close';
+    panel.appendChild(successClose);
+    success.appendChild(panel);
+
+    successClose.addEventListener('click', closeSuccess);
+    success.addEventListener('click', (event) => {
+      if (event.target === success) closeSuccess();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !success.hidden) closeSuccess();
+    });
+  }
+
   form.addEventListener('click', (event) => {
     const next = event.target.closest('[data-next]');
     const prev = event.target.closest('[data-prev]');
@@ -166,15 +308,9 @@
     try {
       const store = await ensureInquiryStore();
       const saved = await store.create(data());
-      workspace.hidden = true;
-      document.querySelector('.inquiry-progress-head')?.setAttribute('hidden', '');
-      document.querySelector('.inquiry-progress-track')?.setAttribute('hidden', '');
-      if (success) {
-        success.hidden = false;
-        const id = success.querySelector('[data-inquiry-id]');
-        if (id) id.textContent = saved.id.slice(0, 8).toUpperCase();
-      }
-      window.scrollTo({ top: Math.max(0, (document.querySelector('.inquiry-shell')?.offsetTop || 0) - 100), behavior: 'smooth' });
+      submit.disabled = false;
+      submit.textContent = 'Submit Inquiry';
+      openSuccess(saved.id.slice(0, 8).toUpperCase());
     } catch (error) {
       const last = window.JNCOS_INQUIRY_LAST_RESULT || {};
       console.error('[JNCOS Inquiry Submit]', error, last);
