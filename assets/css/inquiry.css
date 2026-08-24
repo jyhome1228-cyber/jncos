@@ -116,3 +116,41 @@
  .summary-content{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){.inquiry-page *{transition:none!important}}
+
+/* Success modal typography refinement */
+.inquiry-success.inquiry-success-modal .inquiry-success-panel h1{
+  font-size:25px!important;
+  font-weight:620!important;
+  line-height:1.28!important;
+  letter-spacing:-.025em!important;
+  margin-bottom:14px!important;
+}
+.inquiry-success.inquiry-success-modal .inquiry-success-panel p{
+  font-size:12px!important;
+  font-weight:400!important;
+  line-height:1.7!important;
+  margin-bottom:22px!important;
+}
+.inquiry-success.inquiry-success-modal .inquiry-success-panel .success-mark{
+  width:44px!important;
+  height:44px!important;
+  font-size:16px!important;
+  margin-bottom:22px!important;
+}
+.inquiry-success.inquiry-success-modal .inquiry-success-panel .reference{
+  font-size:10.5px!important;
+  font-weight:400!important;
+  margin-bottom:26px!important;
+}
+.inquiry-success.inquiry-success-modal .inquiry-success-panel .reference strong{
+  font-weight:620!important;
+}
+.inquiry-success.inquiry-success-modal .inquiry-success-panel .inquiry-success-close{
+  min-height:46px!important;
+  font-size:12px!important;
+  font-weight:600!important;
+}
+@media(max-width:600px){
+  .inquiry-success.inquiry-success-modal .inquiry-success-panel h1{font-size:22px!important}
+  .inquiry-success.inquiry-success-modal .inquiry-success-panel p{font-size:11.5px!important}
+}
